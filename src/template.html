@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iceberg</title>
+<style>
+:root{--ink:#eaf2ff;--mute:#8da3c8;--line:rgba(214,232,255,.34);--good:#8ff0c0;--bad:#ff9a9a;--blue:#1f4ded;--sky:#49a2ef;--gold:#ffd66b}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:#010309 radial-gradient(120% 80% at 70% 0%,#0b1c44 0%,#030817 55%,#010309 100%) no-repeat;color:var(--ink);font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#app{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:clamp(24px,5vw,64px);padding:20px}
+#panel{flex:0 1 400px;width:min(400px,100%)}
+.brand{font-size:12px;font-weight:800;letter-spacing:.45em;color:var(--sky);margin-bottom:28px}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:14px 0 20px}
+.how{list-style:none;margin:0 0 26px;display:grid;gap:8px}
+.how li{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:14px}
+.how i{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.how b{color:var(--ink)}
+.fine{color:var(--mute);font-size:13px;margin-top:22px;opacity:.8}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 22px;background:var(--blue);color:#fff;cursor:pointer;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.15)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default;filter:none}
+.ghost{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);padding:11px 18px}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:14px}
+.kicker{font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sky);margin-bottom:8px;min-height:1.2em}
+#prompt{min-height:1.15em}
+.ask{color:var(--mute);margin-top:8px}
+.timer{display:flex;align-items:center;gap:12px;margin:18px 0 16px}
+.track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+#bar{height:100%;background:var(--sky);transform-origin:left;border-radius:inherit}
+#bar.low{background:#ff6b6b}
+#secs{width:2ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--mute)}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;font-size:18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--ink);outline:none}
+input::placeholder{color:rgba(141,163,200,.75)}
+input:focus{border-color:var(--sky);box-shadow:0 0 0 3px rgba(73,162,239,.25)}
+input:disabled{opacity:.55}
+#feedback{min-height:1.5em;margin-top:16px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+#feedback.good{color:var(--good)}
+#feedback.bad{color:var(--bad)}
+#feedback.maybe{color:var(--gold)}
+.gold{background:rgba(255,214,107,.14);color:var(--gold);box-shadow:inset 0 0 0 1px rgba(255,214,107,.45)}
+.lv{padding:2px 8px;border-radius:99px;font-size:13px;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.beta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:rgba(255,214,107,.16);color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+select{width:100%;font:inherit;font-weight:700;font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--ink);outline:none;cursor:pointer}
+select:focus{border-color:var(--sky);box-shadow:0 0 0 3px rgba(73,162,239,.25)}
+option{background:#0b1630;color:var(--ink)}
+#tform{margin-top:14px}
+.tres{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);min-height:58px}
+.tres .th{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-weight:700;color:var(--ink)}
+.tres.good .th{color:var(--good)}
+.tres.bad .th{color:var(--bad)}
+.tres.maybe .th{color:var(--gold)}
+.log .out.part{color:var(--gold)}
+.tres p{color:var(--mute);font-size:14px;margin-top:4px}
+.dbg{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fb6dc;margin-top:6px;overflow-wrap:anywhere}
+.tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.1);color:var(--mute)}
+#tlevels{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:14px}
+.tl{border-radius:8px;padding:5px 0;text-align:center;color:#fff;font-size:11px;line-height:1.2;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font-variant-numeric:tabular-nums}
+.tl b{display:block;font-size:13px}
+.tl.none{opacity:.45}
+.log{list-style:none;margin-top:12px;max-height:min(34vh,320px);overflow:auto;border-top:1px solid rgba(255,255,255,.08)}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
+.log li:hover{background:rgba(73,162,239,.08)}
+.log .in{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log .out{text-align:right;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(230px,55vw)}
+.log .out.miss{color:var(--bad)}
+.log small{grid-column:1/-1;color:var(--mute);font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.dot{display:inline-block;min-width:22px;padding:0 5px;margin-right:6px;border-radius:99px;font-size:11px;color:#fff;text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.tbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tbtns .ghost{padding:9px 14px;font-size:14px}
+#feedback .pts{color:var(--mute);font-weight:600}
+#note{color:var(--mute);font-size:14px;line-height:1.45;min-height:2.9em;margin-top:6px}
+.row{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.shake{animation:shake .32s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.total{margin:16px 0 6px;color:var(--mute)}
+.total b{display:block;font-size:56px;line-height:1;color:var(--ink);letter-spacing:-.02em;margin-bottom:6px}
+.rank{font-weight:800;color:var(--gold);margin-bottom:18px}
+.hint{color:var(--mute);font-size:13px;margin-bottom:8px}
+#recap{list-style:none;margin-bottom:22px;border-top:1px solid rgba(255,255,255,.08)}
+#recap button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 6px;background:none;border-radius:0;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;font-weight:400}
+#recap button:hover,#recap button.on{background:rgba(73,162,239,.1);filter:none}
+#recap .q{color:var(--mute);font-size:13px}
+#recap .a{font-weight:700;text-align:right}
+#recap .a small{display:block;white-space:nowrap;font-weight:600;font-size:12px;color:var(--mute)}
+#recap button.on .q{color:var(--sky)}
+#berg{position:relative;flex:none;height:min(calc(100vh - 40px),1100px);aspect-ratio:572/1100;display:flex;border-radius:18px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.07);container-type:size;background:#02060f}
+#sea{position:relative;width:84.2657%;height:100%}
+#scene,#snow{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene{object-fit:cover;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+#snow{pointer-events:none}
+#bands,#strip{display:grid;grid-template-rows:repeat(10,minmax(0,1fr))}
+#bands{position:absolute;inset:0}
+.band{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:5px 6px;padding:6px 10px;min-height:0;overflow:hidden}
+#berg.reveal .band{padding:3px 8px;gap:4px 5px}
+#strip{flex:1;position:relative}
+.cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-weight:800;font-size:18px;font-size:clamp(12px,2.1cqh,24px);line-height:1}
+.cell small{font-size:.5em;font-weight:700;opacity:.7;letter-spacing:.06em}
+.hl,.vl{position:absolute;background:var(--line);pointer-events:none}
+.hl{left:0;right:0;height:1px;box-shadow:0 0 6px rgba(160,200,255,.25)}
+.vl{top:0;bottom:0;width:1px;left:84.2657%}
+.chip{max-width:100%;padding:.38em .8em;border-radius:99px;background:rgba(3,9,26,.74);border:1px solid rgba(255,255,255,.32);color:#fff;font-size:13px;font-size:clamp(10px,1.35cqh,15px);font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);cursor:pointer;transition:border-color .15s,background .15s}
+.chip:hover{border-color:rgba(255,255,255,.7);filter:none}
+.chip.sm{font-size:11px;font-size:clamp(9px,1.12cqh,13px);padding:.34em .7em;font-weight:600}
+.chip.me{border-color:var(--gold);background:rgba(70,48,0,.72);font-weight:800;box-shadow:0 0 0 1px rgba(255,214,107,.5),0 4px 14px rgba(0,0,0,.4)}
+.chip.more{background:rgba(3,9,26,.5);border-style:dashed;cursor:default;color:var(--mute)}
+.chip small{font-weight:600;opacity:.7;margin-left:.4em}
+#cap{position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);padding:.35em .9em;border-radius:99px;background:rgba(1,8,26,.78);color:#fff;font-size:11px;font-size:clamp(10px,1.2cqh,14px);font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+#tip{position:absolute;left:10px;right:10px;bottom:10px;padding:12px 14px;border-radius:12px;background:rgba(2,8,22,.9);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.5);font-size:13px;line-height:1.4;color:var(--mute)}
+#tip b{display:block;color:#fff;font-size:14px;margin-bottom:3px}
+.modes{display:flex;gap:4px;margin:0 0 10px;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);width:max-content;max-width:100%}
+.mode{background:transparent;color:var(--mute);padding:8px 14px;font-size:14px;border-radius:9px}
+.mode.on{background:rgba(73,162,239,.2);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(73,162,239,.55)}
+#modeinfo{margin:0 0 22px;font-size:13px;color:var(--mute);line-height:1.45}
+.wnote{color:var(--gold);font-size:13px;margin:-6px 0 10px}
+.evl{font-size:12.5px;color:#9fb6dc;margin-top:6px;line-height:1.45;overflow-wrap:anywhere}
+.evl a{color:var(--sky)}
+#tip .evl{margin-top:6px}
+#feedback.wait{color:var(--mute);font-weight:600}
+.chip.ed{border-style:dashed;opacity:.72}
+@media (max-width:860px){
+#app{flex-direction:column;justify-content:flex-start;padding:18px 14px 28px}
+#panel{flex:none;width:100%;max-width:520px}
+#berg{width:min(100%,520px);height:auto}
+}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+#plog{max-height:min(30vh,280px)}
+.log .out.wait{color:var(--mute);font-weight:600}
+.log .out .pt{color:var(--mute);font-weight:600;margin-left:6px}
+#recap .a .dot{margin-right:6px}
+#missed{margin:-8px 0 18px}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="panel">
+<div class="brand">ICEBERG</div>
+<section id="start">
+<h2>How deep does your knowledge go?</h2>
+<p class="sub">You get one random topic and 60 seconds. Write as many facts about it as you can. Common knowledge floats at the surface — obscure lore sinks toward the abyss.</p>
+<ul class="how">
+<li><i style="background:#49a2ef">1</i><span><b>Level 1</b> · what everyone knows · +10</span></li>
+<li><i style="background:#01007f">5</i><span><b>Level 5</b> · trivia-night material · +50</span></li>
+<li><i style="background:#000">10</i><span><b>Level 10</b> · the deepest cuts · +100</span></li>
+</ul>
+<div class="modes" role="radiogroup" aria-label="Where levels come from"><button type="button" class="mode" data-mode="wiki" role="radio">Wikipedia levels</button><button type="button" class="mode" data-mode="edit" role="radio">Built-in levels</button></div>
+<p id="modeinfo"></p>
+<div class="row"><button id="begin">Begin dive</button><button id="testbtn" class="ghost" type="button">Test a topic<span class="beta">beta</span></button></div>
+<p class="fine" id="count"></p>
+</section>
+<section id="play" hidden>
+<div class="meta"><span id="round"></span><span id="depth">0 found · 0 m</span></div>
+<div class="kicker" id="cat"></div>
+<h2 id="prompt"></h2>
+<p class="ask">Write as many facts about it as you can.</p>
+<div class="timer"><div class="track"><div id="bar"></div></div><span id="secs">60</span></div>
+<p class="wnote" id="wnote" hidden></p>
+<form id="form" autocomplete="off">
+<input id="answer" type="text" maxlength="90" placeholder="A fact, a name, an event…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your fact">
+<button type="submit" id="go">Go</button>
+</form>
+<p id="feedback" aria-live="polite"></p>
+<p id="note"></p>
+<p id="evl" class="evl" hidden></p>
+<div class="row"><button id="confirm" class="gold" type="button" hidden>Count it</button></div>
+<ul id="plog" class="log" aria-label="Your answers"></ul>
+</section>
+<section id="test" hidden>
+<div class="meta"><span>Test a topic<span class="beta">beta</span> · <span id="tmode"></span></span><span id="tcount"></span></div>
+<select id="tpick" aria-label="Topic to test"></select>
+<p class="ask">No timer, no score. Type anything and see what counts, its level — and why.</p>
+<form id="tform" autocomplete="off">
+<input id="tanswer" type="text" maxlength="90" placeholder="Type anything to test…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Test answer">
+<button type="submit">Test</button>
+</form>
+<div id="tres" class="tres" aria-live="polite"></div>
+<div id="tlevels" aria-label="Answers found per level"></div>
+<ul id="tlog" class="log"></ul>
+<div class="tbtns"><button id="tall" class="ghost" type="button">Show all facts</button><button id="tmodebtn" class="ghost" type="button"></button><button id="tcopy" class="ghost" type="button">Copy log</button><button id="tclear" class="ghost" type="button">Clear</button><button id="tback" class="ghost" type="button">← Back</button></div>
+</section>
+<section id="end" hidden>
+<h2>Time’s up</h2>
+<p class="total" id="total"></p>
+<p class="rank" id="rank"></p>
+<p class="hint" id="endtopic"></p>
+<ul id="recap"></ul>
+<p class="hint" id="missed"></p>
+<div class="row"><button id="again" type="button">Dive again</button><button id="whole" class="ghost" type="button">Show only mine</button><button id="endtest" class="ghost" type="button">Test a topic<span class="beta">beta</span></button></div>
+</section>
+</main>
+<div id="berg">
+<div id="sea">
+<img id="scene" alt="A 3D iceberg: a small snowy tip above the waterline and a huge turquoise mass fading into the dark deep" src="__BERG__">
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="bands"></div>
+<div id="cap" hidden></div>
+<div id="tip" hidden></div>
+</div>
+<div id="strip"></div>
+</div>
+</div>
+<script>
+const T=[];
+/*__DATA__*/
+/*__ENGINE__*/
+/*__WIKI__*/
+const TIME=60;
+const COLORS=["#49a2ef","#1f4ded","#0f2aed","#0000b2","#01007f","#020246","#000034","#01001d","#000000","#000000"];
+const RANKS=[[0,"Surface skimmer"],[60,"Snorkeler"],[150,"Scuba diver"],[260,"Deep diver"],[400,"Submariner"],[600,"Abyss dweller"]];
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fine=matchMedia("(pointer:fine)").matches;
+const $=s=>document.querySelector(s);
+const input=$("#answer"),bar=$("#bar"),secs=$("#secs"),feedback=$("#feedback"),note=$("#note"),evl=$("#evl"),berg=$("#berg"),sea=$("#sea"),tip=$("#tip");
+const bands=[],cells=[];
+COLORS.forEach((c,i)=>{
+const b=document.createElement("div");
+b.className="band";
+$("#bands").append(b);
+bands.push(b);
+const cell=document.createElement("div");
+cell.className="cell";
+cell.style.background=c;
+cell.innerHTML=`${i+1}<small>+${(i+1)*10}</small>`;
+$("#strip").append(cell);
+cells.push(cell);
+if(i){
+const l=document.createElement("div");
+l.className="hl";
+l.style.top=i*10+"%";
+berg.append(l);
+}
+});
+const vl=document.createElement("div");
+vl.className="vl";
+berg.append(vl);
+T.forEach(t=>{parseFacts(t);wikiSetup(t)});
+const factTotal=t=>t.facts.filter(f=>f.l>0).length;
+const MODEINFO={wiki:"Levels come from Wikipedia. Anything Wikipedia mentions alongside the topic counts, and the rarer the mention, the deeper it sinks: in 10% of the topic’s articles is Level 1, in a single article is Level 10. Needs internet.",edit:"Levels come from the built-in fact lists, ranked by hand. Works offline."};
+let MODE="wiki";
+try{MODE=localStorage.getItem("ib-mode")||"wiki"}catch(e){}
+const wikiOn=()=>MODE==="wiki";
+const wikiCooling=()=>Date.now()-WIKI.failAt<45000;
+function setMode(m){
+MODE=m;
+try{localStorage.setItem("ib-mode",m)}catch(e){}
+document.querySelectorAll(".mode").forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))});
+$("#modeinfo").textContent=MODEINFO[m];
+$("#count").textContent=m==="wiki"?`${T.length} topics · anything Wikipedia ties to the topic counts — the ${T.reduce((n,t)=>n+factTotal(t),0).toLocaleString()} built-in facts help read your wording.`:`${T.length} topic icebergs · ${T.reduce((n,t)=>n+factTotal(t),0).toLocaleString()} built-in facts — from Nikola Tesla to the French and Indian War to Knitting.`;
+}
+setMode(MODE);
+let state=null,raf=0,tipT=0,whole=false,rerender=null,tstate=null,tchecking=false,lastTopic=null;
+function show(id){["start","play","test","end"].forEach(s=>$("#"+s).hidden=s!==id)}
+function shuffle(a){
+a=a.slice();
+for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+return a;
+}
+const short=p=>p.t.replace(/^The /,"");
+const endDot=s=>/[.!?]$/.test(s)?s:s+".";
+const fmt=n=>String(Math.round(n*10)/10);
+const fmtN=n=>Math.round(n).toLocaleString();
+function say(text,cls){feedback.replaceChildren(text);feedback.className=cls||""}
+function tag(x){const s=document.createElement("span");s.className="tag";s.textContent=x;return s}
+function lvBadge(l){const s=document.createElement("span");s.className="lv";s.textContent=l?`Level ${l}`:"Myth";s.style.background=l?COLORS[l-1]:"#6b2433";return s}
+function evText(ev){
+const ph=`“${ev.ph}${ev.pre?"…":""}”${ev.near?" (close together)":""}`;
+const where=ev.first?" — and in the first paragraph of its article":ev.lead?" — and in its article’s intro":"";
+return ev.B?`Wikipedia: ${ph} is in ${fmtN(ev.B)} of ~${fmtN(ev.N)} articles that mention ${ev.anchor}${where}`:`Wikipedia: ${ph} is in the ${ev.first?"first paragraph":"intro"} of the “${ev.title}” article`;
+}
+function wlink(title){const a=document.createElement("a");a.href="https://en.wikipedia.org/wiki/"+encodeURIComponent(title.replace(/ /g,"_"));a.target="_blank";a.rel="noopener";a.textContent=title;return a}
+function evLine(f){return f.ev?evText(f.ev):f.off?`Wikipedia: no article mentions it alongside ${f.off} — kept at its built-in level`:""}
+function setEv(el,f){
+el.replaceChildren();
+if(!f||(!f.ev&&!f.off)){el.hidden=true;return}
+el.hidden=false;
+if(!f.ev){el.append(evLine(f));return}
+el.append(evText(f.ev));
+const top=f.ev.top.slice(0,2);
+if(top.length){el.append(" · ");top.forEach((x,i)=>{if(i)el.append(", ");el.append(wlink(x.title))})}
+}
+function sayLevel(f){
+const nm=document.createElement("span"),pt=document.createElement("span");
+nm.textContent=f.n;
+pt.className="pts";
+pt.textContent=`+${f.l*10}`;
+feedback.replaceChildren(lvBadge(f.l),nm,pt);
+feedback.className="good";
+}
+function chip(f,topic,cls){
+const c=document.createElement("button");
+c.type="button";
+c.className="chip"+(cls?" "+cls:"");
+c.textContent=f.n;
+c._f=f;
+c.title=`${topic.t} · Level ${f.l} — ${f.note}${evLine(f)?"\n"+evLine(f):""}`;
+c.addEventListener("click",ev=>{ev.stopPropagation();showTip(f,topic)});
+return c;
+}
+function showTip(f,topic){
+const b=document.createElement("b");
+b.textContent=`${topic.t} · Level ${f.l}: ${f.n}`;
+tip.replaceChildren(b,f.note);
+if(f.ev||f.off){const d=document.createElement("div");d.className="evl";setEv(d,f);tip.append(d)}
+tip.hidden=false;
+clearTimeout(tipT);
+tipT=setTimeout(()=>tip.hidden=true,7000);
+}
+tip.addEventListener("click",e=>{if(e.target.tagName!=="A")tip.hidden=true});
+function clearBands(){bands.forEach(b=>b.replaceChildren());bands[0].style.paddingTop="";tip.hidden=true}
+function capText(s){const cap=$("#cap");cap.textContent=s;cap.hidden=false;bands[0].style.paddingTop=cap.offsetTop+cap.offsetHeight+4+"px"}
+function flash(l){cells[l-1].animate([{filter:"brightness(1)"},{filter:"brightness(2.4)"},{filter:"brightness(1)"}],{duration:1100})}
+function sink(c){
+if(reduce)return;
+const s=sea.getBoundingClientRect(),r=c.getBoundingClientRect();
+const dy=s.top+s.height*.2-(r.top+r.height/2);
+c.animate([{transform:`translateY(${dy}px) scale(.8)`,opacity:0},{transform:`translateY(${dy}px) scale(1)`,opacity:1,offset:.18},{transform:"translateY(0) scale(1)",opacity:1}],{duration:1100,easing:"cubic-bezier(.3,.6,.2,1)"});
+}
+function fitBand(band,l,p){
+const kids=()=>[...band.children];
+const over=()=>{const k=kids();if(k.length<2)return false;const cs=getComputedStyle(band);const avail=band.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);let top=1e9,bot=-1e9;for(const c of k){const r=c.getBoundingClientRect();top=Math.min(top,r.top);bot=Math.max(bot,r.bottom)}return bot-top>avail+1};
+const hiddenFacts=[];
+let more=band.querySelector(".more");
+while(over()){
+const cand=kids().filter(c=>c.classList.contains("chip")&&!c.classList.contains("me")&&!c.classList.contains("more"));
+if(!cand.length)break;
+const last=cand[cand.length-1];
+hiddenFacts.unshift(last._f);
+last.remove();
+if(!more){more=document.createElement("button");more.type="button";more.className="chip sm more";band.append(more)}
+more.textContent=`+${hiddenFacts.length} more`;
+more.onclick=ev=>{ev.stopPropagation();const b=document.createElement("b");b.textContent=`${p.t} · Level ${l} — also on this level:`;tip.replaceChildren(b,hiddenFacts.map(f=>f.n).join(" · "));tip.hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>tip.hidden=true,8000)};
+}
+}
+function renderIceberg(p,ranks,found,caption){
+clearBands();
+berg.classList.add("reveal");
+capText(caption);
+const srcs=new Set(found.filter(f=>f.src).map(f=>f.src)),items=[];
+for(const f of p.facts){
+if(f.l<=0||srcs.has(f))continue;
+let ff=f,cls="sm";
+if(ranks){
+if(f.fb)ff={n:f.n,l:1,note:f.note};
+else{const e=ranks.get(f);if(e&&e.found)ff={n:f.n,l:e.lv,note:f.note,ev:e};else{ff={n:f.n,l:f.l,note:f.note+(e?" (Its keyword didn’t turn up on Wikipedia with this topic — shown at its built-in level.)":" (Couldn’t check this one on Wikipedia — shown at its built-in level.)")};cls+=" ed"}}
+}
+items.push({f:ff,cls});
+}
+for(const f of found)items.push({f,cls:"sm me"});
+for(let l=1;l<=10;l++){
+items.filter(x=>x.f.l===l).sort((x,y)=>y.cls.includes("me")-x.cls.includes("me")).forEach(x=>bands[l-1].append(chip(x.f,p,x.cls)));
+fitBand(bands[l-1],l,p);
+}
+}
+function curatedJudge(p,raw){
+const a=analyze(p,raw),h=a.hit;
+if(a.echo)return {kind:"echo",a};
+if(!h)return {kind:"none",a};
+if(h.l===0)return {kind:"myth",a};
+const f={n:h.n,l:h.l,note:h.note,src:h};
+return a.ask.length?{kind:"ask",a,f,extra:a.ask}:{kind:"hit",a,f};
+}
+async function judge(p,raw,useWiki){
+if(useWiki&&!wikiCooling()){
+try{return await Promise.race([wikiJudge(p,raw),new Promise((_,no)=>setTimeout(()=>no(new Error("Wikipedia is slow")),12000))])}catch(e){WIKI.failAt=Date.now()}
+}
+const r=curatedJudge(p,raw);
+if(useWiki)r.down=true;
+return r;
+}
+function dot(l){const d=document.createElement("span");d.className="dot";d.textContent=l;d.style.background=COLORS[l-1];return d}
+function begin(){
+cancelAnimationFrame(raf);
+let p=T[Math.floor(Math.random()*T.length)];
+if(p===lastTopic&&T.length>1)p=T[(T.indexOf(p)+1+Math.floor(Math.random()*(T.length-1)))%T.length];
+lastTopic=p;
+state={p,wiki:wikiOn(),found:new Map(),log:[],pts:0,pending:0,over:false,ask:null,deadline:performance.now()+TIME*1000};
+drawMine();
+$("#round").textContent=`60 seconds · ${state.wiki?"Wikipedia levels":"built-in levels"}`;
+$("#cat").textContent=p.c;
+$("#prompt").textContent=p.t;
+say("");
+note.textContent="";
+setEv(evl,null);
+$("#wnote").hidden=true;
+$("#confirm").hidden=true;
+$("#plog").replaceChildren();
+setDepth();
+input.disabled=false;
+$("#go").disabled=false;
+input.value="";
+show("play");
+input.focus();
+if(state.wiki&&!wikiCooling())topicInfo(p).catch(()=>{});
+tick();
+}
+function setDepth(){$("#depth").textContent=`${state.found.size} found · ${(state.pts*10).toLocaleString()} m`}
+function tick(){
+if(!state||state.over)return;
+const left=Math.max(0,state.deadline-performance.now());
+bar.style.transform=`scaleX(${left/(TIME*1000)})`;
+bar.classList.toggle("low",left<10000);
+secs.textContent=Math.ceil(left/1000);
+if(left<=0)return timeUp();
+raf=requestAnimationFrame(tick);
+}
+function timeUp(){
+state.over=true;
+cancelAnimationFrame(raf);
+input.disabled=true;
+$("#go").disabled=true;
+$("#confirm").hidden=true;
+if(state.ask){state.ask.expired=true;state.ask=null}
+renderPlog();
+if(state.pending){say(`Time’s up — checking ${state.pending} more…`,"wait");note.textContent="";setEv(evl,null)}
+else finish();
+}
+function submit(e){
+e.preventDefault();
+if(!state||state.over)return;
+const raw=input.value.trim();
+if(!raw){if(state.ask)accept(state.ask);return}
+input.value="";
+const st=state,p=st.p,en={raw,res:null};
+st.log.unshift(en);
+if(st.wiki){
+st.pending++;
+en.wait=true;
+renderPlog();
+judge(p,raw,true).then(res=>{st.pending--;en.wait=false;if(state===st)resolve(en,res)});
+}else resolve(en,curatedJudge(p,raw));
+}
+function resolve(en,res){
+const st=state;
+en.res=res;
+if(res.down){const w=$("#wnote");w.textContent="Couldn’t reach Wikipedia — using the built-in levels for now.";w.hidden=false}
+if(res.kind==="hit")score(en,res.f);
+else if(res.kind==="ask"){if(st.over)en.expired=true;else{if(st.ask)st.ask.expired=true;st.ask=en;askFor(en)}}
+else missFor(en);
+renderPlog();
+if(st.over&&!st.pending)finish();
+}
+function score(en,f){
+const st=state,k=fkey(f);
+if(st.found.has(k)){
+en.dup=true;
+const nm=document.createElement("span");
+nm.textContent=f.n;
+feedback.replaceChildren(lvBadge(f.l),nm,tag("already found"));
+feedback.className="maybe";
+note.textContent="No points for the same fact twice — try something else.";
+setEv(evl,null);
+return;
+}
+st.found.set(k,f);
+en.f=f;
+st.pts+=f.l*10;
+sayLevel(f);
+note.textContent=f.note;
+setEv(evl,f);
+setDepth();
+drop(f,st.p);
+}
+function askFor(en){
+const res=en.res,f=res.f,q=document.createElement("span"),nm=document.createElement("span");
+q.textContent=res.loose?"Count":"Did you mean";
+nm.textContent=`${f.n}?`;
+feedback.replaceChildren(q,lvBadge(f.l),nm);
+feedback.className="maybe";
+const ex=(res.extra||[]).join(" ");
+note.textContent=(res.loose?`Wikipedia has your words close together with ${f.ev.anchor}, but not as an exact phrase: ${endDot(f.note)} `:ex?`“${ex}” ${res.wiki?"didn’t turn up on Wikipedia with this topic":"isn’t on this iceberg"}. `:"")+`Press Enter on an empty box to count it for +${f.l*10}, or keep going.`;
+setEv(evl,f);
+const cb=$("#confirm");
+cb.textContent=`Count “${f.n}” · +${f.l*10}`;
+cb.hidden=false;
+}
+function accept(en){
+if(!state||state.over||!en||en.taken||en.expired||!en.res||en.res.kind!=="ask")return;
+en.taken=true;
+if(state.ask===en)state.ask=null;
+$("#confirm").hidden=true;
+score(en,en.res.f);
+renderPlog();
+input.focus();
+}
+function missFor(en){
+const res=en.res,p=state.p;
+const m=res.kind==="echo"?["That’s just the topic","Say something about it — a person, place, number or event."]:res.kind==="myth"?["Myth — not on this iceberg",res.a.hit.note]:res.kind==="vague"?["Too vague to look up","Name something specific — a person, a place, a number, an event."]:[res.wiki?`Wikipedia doesn’t tie “${en.raw}” to ${short(p)}`:`“${en.raw}” isn’t on this iceberg`,"Try another angle — a name, a place, a number, an event."];
+say(m[0],"bad");
+note.textContent=m[1];
+setEv(evl,null);
+if(!state.over){input.classList.remove("shake");void input.offsetWidth;input.classList.add("shake")}
+}
+function renderPlog(){
+const st=state;
+$("#plog").replaceChildren(...st.log.map(en=>{
+const li=document.createElement("li"),i=document.createElement("span"),o=document.createElement("span"),r=en.res;
+i.className="in";
+i.textContent=en.raw;
+o.className="out";
+if(!r){o.classList.add("wait");o.textContent="checking…"}
+else if(r.kind==="hit"||(r.kind==="ask"&&en.taken)){
+const f=r.f,pt=document.createElement("span");
+pt.className="pt";
+pt.textContent=en.dup?"already found":`+${f.l*10}`;
+o.append(dot(f.l),f.n,pt);
+}else if(r.kind==="ask"){
+const f=r.f,pt=document.createElement("span");
+pt.className="pt";
+pt.textContent=en.expired?"not counted":"tap to count";
+o.classList.add(en.expired?"miss":"part");
+o.append(dot(f.l),`≈ ${f.n}?`,pt);
+}else{o.classList.add("miss");o.textContent=r.kind==="echo"?"topic name":r.kind==="myth"?"myth":r.kind==="vague"?"too vague":"✗ not found"}
+li.append(i,o);
+li.addEventListener("click",()=>{if(r&&r.kind==="ask"&&!en.taken&&!en.expired)accept(en);else if(r&&r.f&&(r.kind==="hit"||en.taken))showTip(r.f,st.p)});
+return li;
+}));
+}
+function deepCut(p,found){
+const have=new Set(found.map(f=>f.src).filter(Boolean)),names=new Set(found.map(f=>f.n.toLowerCase()));
+const ok=f=>f.l>0&&!have.has(f)&&!names.has(f.n.toLowerCase());
+const pool=p.facts.filter(f=>f.l>=7&&ok(f));
+const list=pool.length?pool:p.facts.filter(ok).sort((a,b)=>b.l-a.l).slice(0,3);
+return list[Math.floor(Math.random()*list.length)];
+}
+function drop(f,p){
+const band=bands[f.l-1],c=chip(f,p);
+band.append(c);
+fitBand(band,f.l,p);
+flash(f.l);
+if(c.isConnected)sink(c);
+}
+function finish(){
+const st=state,p=st.p,got=st.log.filter(en=>en.f).sort((a,b)=>b.f.l-a.f.l);
+cancelAnimationFrame(raf);
+st.over=true;
+show("end");
+const total=$("#total"),b=document.createElement("b");
+b.textContent=st.pts;
+total.replaceChildren(b,`points · ${(st.pts*10).toLocaleString()} m deep`);
+let rk=RANKS[0][1];
+for(const [min,name] of RANKS)if(st.pts>=min)rk=name;
+$("#rank").textContent=rk;
+$("#endtopic").textContent=got.length?`${got.length} fact${got.length===1?"":"s"} about ${p.t} · deepest: Level ${got[0].f.l}${st.wiki?" · Wikipedia levels":""}`:`No facts about ${p.t} this time.`;
+$("#recap").replaceChildren(...got.map(en=>{
+const f=en.f,li=document.createElement("li"),bt=document.createElement("button"),q=document.createElement("span"),a=document.createElement("span"),sm=document.createElement("small");
+bt.type="button";
+q.className="q";
+q.textContent=en.raw;
+a.className="a";
+a.append(dot(f.l),f.n);
+sm.textContent=`Level ${f.l} · +${f.l*10}${f.ev?" · Wikipedia":f.off?" · built-in level":""}`;
+a.append(sm);
+bt.append(q,a);
+bt.addEventListener("click",()=>{showTip(f,p);if(matchMedia("(max-width:860px)").matches)berg.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})});
+li.append(bt);
+return li;
+}));
+st.cut=deepCut(p,got.map(en=>en.f));
+setMissed(st.wiki?p._rank:null);
+$("#again").focus();
+reveal();
+}
+async function reveal(){
+const st=state,p=st.p,found=[...st.found.values()];
+whole=true;
+rerender=()=>reveal();
+$("#whole").textContent="Show only mine";
+if(st.wiki&&!p._rank&&!wikiCooling()){
+clearBands();
+berg.classList.add("reveal");
+capText(`Ranking ${short(p)} with Wikipedia…`);
+found.forEach(f=>bands[f.l-1].append(chip(f,p,"sm me")));
+try{await rankTopic(p,(d,n)=>{if(whole&&state===st)capText(`Ranking with Wikipedia… ${d}/${n}`)})}catch(e){WIKI.failAt=Date.now()}
+if(!whole||state!==st)return;
+}
+const ranks=st.wiki?p._rank||null:null;
+setMissed(ranks);
+renderIceberg(p,ranks,found,`The ${short(p)} iceberg${st.wiki?ranks?" · Wikipedia":" · built-in levels":""} · yours in gold`);
+}
+function setMissed(ranks){
+const d=state&&state.cut,el=$("#missed");
+if(!d){el.textContent="";return}
+let lv=d.l,src=state.wiki?" on the built-in list":"";
+const e=ranks&&ranks.get(d);
+if(e&&e.found){lv=e.lv;src=" on Wikipedia"}
+el.textContent=`A deep cut you missed: ${d.n} (Level ${lv}${src}). ${d.note}`;
+}
+function drawMine(){
+whole=false;
+rerender=drawMine;
+clearBands();
+berg.classList.remove("reveal");
+$("#cap").hidden=true;
+$("#whole").textContent="Show the whole iceberg";
+if(!state)return;
+for(const f of state.found.values())bands[f.l-1].append(chip(f,state.p));
+for(let l=1;l<=10;l++)fitBand(bands[l-1],l,state.p);
+}
+function fkey(f){return f.src?"f"+f.src.id:"w:"+f.n.toLowerCase()}
+function tdata(){const k=MODE+"|"+tstate.i;if(!tstate.data.has(k))tstate.data.set(k,{found:new Map(),log:[]});return tstate.data.get(k)}
+function tHint(){const box=$("#tres");box.className="tres";const p=document.createElement("p");p.textContent=wikiOn()?"Results show here: whether Wikipedia ties it to the topic, how many articles do, the level that gives, and the queries behind it. ↑ recalls your last entry.":"Results show here: the built-in fact it matched, its level, the keyword that triggered it, and runner-up matches. ↑ recalls your last entry.";box.replaceChildren(p)}
+function openTest(idx){
+cancelAnimationFrame(raf);whole=false;tip.hidden=true;if(state&&!state.over){state.over=true;state=null}
+if(!tstate){
+tstate={i:Math.max(0,T.findIndex(t=>t.t==="Chess")),all:false,data:new Map(),hist:[],hi:-1,gen:0};
+T.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${t.t} — ${t.c}`;$("#tpick").append(o)});
+}
+if(idx!=null&&idx>=0)tstate.i=idx;
+$("#tpick").value=tstate.i;
+show("test");
+tHint();
+rerender=()=>renderTest();
+refreshTest();
+window.scrollTo(0,0);
+if(fine)$("#tanswer").focus();
+}
+function refreshTest(){
+$("#tmode").textContent=wikiOn()?"Wikipedia levels":"built-in levels";
+$("#tmodebtn").textContent=wikiOn()?"Use built-in levels":"Use Wikipedia levels";
+$("#tall").textContent=tstate.all?"Hide unfound":"Show all facts";
+renderTest();renderLog();renderLevels();
+}
+async function renderTest(fresh){
+const my=++tstate.gen,t=T[tstate.i],d=tdata(),found=[...d.found.values()];
+if(tstate.all){
+if(wikiOn()&&!t._rank&&!wikiCooling()){
+clearBands();
+berg.classList.add("reveal");
+capText(`Ranking ${short(t)} with Wikipedia…`);
+found.forEach(f=>bands[f.l-1].append(chip(f,t,"sm me")));
+try{await rankTopic(t,(a,n)=>{if(tstate.gen===my)capText(`Ranking with Wikipedia… ${a}/${n}`)})}catch(e){WIKI.failAt=Date.now()}
+if(tstate.gen!==my)return;
+renderLevels();
+}
+const ranks=wikiOn()?t._rank||null:null;
+renderIceberg(t,ranks,found,`${short(t)} · all facts${wikiOn()?ranks?" · Wikipedia":" · built-in levels":""}`);
+}else{
+clearBands();
+berg.classList.add("reveal");
+capText(`${short(t)} · test${wikiOn()?" · Wikipedia":""}`);
+for(let l=1;l<=10;l++){found.filter(f=>f.l===l).forEach(f=>bands[l-1].append(chip(f,t,"sm")));fitBand(bands[l-1],l,t)}
+}
+if(fresh){flash(fresh.l);const c=[...bands[fresh.l-1].children].find(x=>x._f===fresh);if(c)sink(c)}
+}
+function triesLines(r,f){
+const out=[];
+if(r.down)out.push("Wikipedia unreachable — fell back to built-in levels");
+for(const v of r.tries||[])out.push(`${v.q}  →  ${fmtN(v.B)} article${v.B===1?"":"s"}${v.first?" · first paragraph":v.lead?" · intro":""}`);
+if(f&&f.off)out.push(`Level ${f.l}: built-in level, since Wikipedia has no article with both`);
+if(f&&f.ev)out.push(f.ev.first?"Level 1: it’s in the first paragraph of the topic’s article":`Level ${f.l}: log scale from 1 article (L10) to ${fmtN(Math.max(f.ev.N/10,20))}+ articles (L1)${f.ev.lead?" · capped at L2 because it’s in the intro":""}`);
+const c=r.a&&r.a.cands&&r.a.cands[0];
+if(c)out.push(`built-in match: ${c.f.n} (L${c.f.l}) via “${c.hits.join(" + ")}”${r.a.unknown.length?` · ignored: ${r.a.unknown.join(", ")}`:""}`);
+return out;
+}
+function showResult(e){
+const box=$("#tres");
+const th=document.createElement("div"),p=document.createElement("p");
+th.className="th";
+if(e.pending){th.append("Checking Wikipedia…");box.className="tres";box.replaceChildren(th);return}
+const r=e.res,a=r.a,f=r.f,t=T[e.ti];
+let cls="bad";
+if(r.kind==="echo"){th.append("That’s just the topic name");p.textContent="Say something about it."}
+else if(r.kind==="myth"){th.append(lvBadge(0),a.hit.n);p.textContent=a.hit.note}
+else if(r.kind==="vague"){th.append("Too vague to look up");p.textContent="Every word is too common to search Wikipedia for — name something specific."}
+else if(r.kind==="none"){th.append(r.wiki?`Wikipedia doesn’t tie “${e.raw}” to ${short(t)}`:`“${e.raw}” isn’t on this iceberg`);p.textContent=`Read as: ${a.toks.join(" ")}`}
+else if(r.kind==="ask"){cls="maybe";th.append(tag("would ask"),r.loose?"Count":"Did you mean",lvBadge(f.l),`${f.n}?`);const ex=(r.extra||[]).join(" ");p.textContent=r.loose?`Wikipedia has these words close together with the topic, not as an exact phrase, so a dive asks first. ${endDot(f.note)} Not counted as found.`:`${ex?`“${ex}” ${r.wiki?"didn’t turn up on Wikipedia with this topic":"isn’t on this iceberg"}, so a dive asks first. `:""}Not counted as found.`}
+else{cls="good";th.append(lvBadge(f.l),f.n);if(f.src&&f.src.fb)th.append(tag("catch-all"));if(e.dup)th.append(tag("already found"));p.textContent=f.note}
+const kids=[th,p];
+if(f&&(f.ev||f.off)){const d=document.createElement("div");d.className="evl";setEv(d,f);kids.push(d)}
+const lines=triesLines(r,f);
+if(lines.length){const d=document.createElement("div");d.className="dbg";lines.forEach((s,i)=>{if(i)d.append(document.createElement("br"));d.append(s)});kids.push(d)}
+box.className="tres "+cls;
+box.replaceChildren(...kids);
+}
+function renderLog(){
+const d=tdata();
+$("#tlog").replaceChildren(...d.log.map(e=>{
+const li=document.createElement("li"),i=document.createElement("span"),o=document.createElement("span"),sm=document.createElement("small"),r=e.res,f=r.f;
+i.className="in";
+i.textContent=e.raw;
+o.className="out";
+if(r.kind==="hit"||r.kind==="ask"){const dot=document.createElement("span");dot.className="dot";dot.textContent=f.l;dot.style.background=COLORS[f.l-1];o.append(dot,r.kind==="ask"?`≈ ${f.n}?`:f.n);if(r.kind==="ask")o.classList.add("part")}
+else{o.classList.add("miss");o.textContent=r.kind==="echo"?"topic name":r.kind==="myth"?"myth":r.kind==="vague"?"too vague":"✗ not found"}
+const bits=[];
+if(r.kind==="ask")bits.push("would ask");
+if(f&&f.ev)bits.push(`${fmtN(f.ev.B)} wiki article${f.ev.B===1?"":"s"}${f.ev.first?" · 1st paragraph":f.ev.lead?" · intro":""}`);
+else if(f&&f.off)bits.push("not on Wikipedia · built-in level");
+else if(r.tries&&r.tries.length)bits.push(r.tries.map(v=>`${v.q} → ${v.B}`).join(" · "));
+const c=r.a&&r.a.cands&&r.a.cands[0];
+if(c)bits.push(`built-in: ${c.f.n} via ${c.hits.join(" + ")}`);
+if(r.a&&r.a.unknown&&r.a.unknown.length)bits.push(`ignored: ${r.a.unknown.join(", ")}`);
+if(r.down)bits.push("offline");
+if(e.dup)bits.push("dup");
+sm.textContent=bits.join(" · ")||`read as: ${((r.a&&r.a.toks)||[]).join(" ")||"—"}`;
+li.append(i,o,sm);
+li.addEventListener("click",()=>showResult(e));
+return li;
+}));
+}
+function renderLevels(){
+const t=T[tstate.i],d=tdata(),found=[...d.found.values()];
+const ranks=wikiOn()?t._rank:null;
+const lvOf=f=>{if(f.fb)return 1;const e=ranks.get(f);return e&&e.found?e.lv:f.l};
+$("#tlevels").replaceChildren(...COLORS.map((c,k)=>{
+const l=k+1,got=found.filter(f=>f.l===l).length,el=document.createElement("div"),b=document.createElement("b");
+let tot=null;
+if(!wikiOn())tot=t.facts.filter(f=>f.l===l).length;
+else if(ranks)tot=t.facts.filter(f=>f.l>0&&lvOf(f)===l).length+found.filter(f=>!f.src&&f.l===l).length;
+el.className="tl"+(got?"":" none");
+el.style.background=c;
+el.title=tot==null?`Level ${l}: ${got} found`:`Level ${l}: ${got} of ${tot} found`;
+b.textContent=l;
+el.append(b,tot==null?String(got):`${got}/${tot}`);
+return el;
+}));
+$("#tcount").textContent=wikiOn()?`Found ${found.length}`:`Found ${found.length} of ${factTotal(t)}`;
+}
+async function tsubmit(ev){
+ev.preventDefault();
+if(tchecking)return;
+const inp=$("#tanswer"),raw=inp.value.trim();
+if(!raw)return;
+const ti=tstate.i,t=T[ti],mode=MODE,d=tdata(),e={raw,ti,res:null,dup:false};
+if(tstate.hist[0]!==raw)tstate.hist.unshift(raw);
+tstate.hi=-1;
+inp.value="";
+let res;
+if(wikiOn()){tchecking=true;showResult({pending:true});res=await judge(t,raw,true);tchecking=false}
+else res=curatedJudge(t,raw);
+if(tstate.i!==ti||MODE!==mode)return;
+e.res=res;
+let fresh=null;
+if(res.kind==="hit"){const k=fkey(res.f);e.dup=d.found.has(k);if(!e.dup){d.found.set(k,res.f);fresh=res.f}}
+d.log.unshift(e);
+showResult(e);
+renderLog();
+renderLevels();
+renderTest(fresh);
+if(res.kind!=="hit"){inp.classList.remove("shake");void inp.offsetWidth;inp.classList.add("shake")}
+if(fine)inp.focus();
+}
+function describe(e){
+const r=e.res,f=r.f,a=r.a;
+const tr=(r.tries||[]).map(v=>`${v.q} = ${v.B}`).join("; ");
+if(r.kind==="echo")return "(topic name only)";
+if(r.kind==="myth")return `MYTH: ${a.hit.n}`;
+if(r.kind==="vague")return "(too vague to look up)";
+if(r.kind==="none")return `NOT FOUND${tr?`  [${tr}]`:`  [read as: ${a.toks.join(" ")}]`}`;
+const ev=f.ev?`  [Wikipedia ${f.ev.B} of ~${f.ev.N}${f.ev.first?", 1st paragraph":f.ev.lead?", intro":""}; ${tr}]`:f.off?`  [not on Wikipedia, built-in level; ${tr}]`:a&&a.cands&&a.cands[0]?`  via ${a.cands[0].hits.join(" + ")}`:"";
+return `${r.kind==="ask"?"WOULD ASK: ":""}L${f.l} ${f.n}${ev}${r.down?"  (offline)":""}${a&&a.unknown&&a.unknown.length?`  [ignored: ${a.unknown.join(", ")}]`:""}`;
+}
+async function copyLog(){
+const t=T[tstate.i],d=tdata();
+const lines=[`ICEBERG recognition test · ${t.t} · ${wikiOn()?"Wikipedia levels":"built-in levels"} · found ${d.found.size}`];
+for(const e of [...d.log].reverse())lines.push(`${e.raw}  ->  ${describe(e)}`);
+const txt=lines.join("\n");
+let ok=false;
+try{await navigator.clipboard.writeText(txt);ok=true}catch(_){}
+if(!ok){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.append(ta);ta.select();try{ok=document.execCommand("copy")}catch(_){}ta.remove()}
+const b=$("#tcopy");
+b.textContent=ok?"Copied ✓":"Copy failed";
+setTimeout(()=>b.textContent="Copy log",1600);
+}
+$("#form").addEventListener("submit",submit);
+$("#begin").addEventListener("click",begin);
+$("#again").addEventListener("click",begin);
+$("#confirm").addEventListener("click",()=>{if(state&&state.ask)accept(state.ask)});
+$("#whole").addEventListener("click",()=>{if(whole)drawMine();else reveal()});
+document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+$("#testbtn").addEventListener("click",()=>openTest());
+$("#endtest").addEventListener("click",()=>openTest(state?T.indexOf(state.p):-1));
+$("#tform").addEventListener("submit",tsubmit);
+$("#tpick").addEventListener("change",e=>{tstate.i=+e.target.value;tHint();refreshTest();if(fine)$("#tanswer").focus()});
+$("#tall").addEventListener("click",()=>{tstate.all=!tstate.all;refreshTest()});
+$("#tmodebtn").addEventListener("click",()=>{setMode(wikiOn()?"edit":"wiki");tHint();refreshTest()});
+$("#tcopy").addEventListener("click",copyLog);
+$("#tclear").addEventListener("click",()=>{tstate.data.delete(MODE+"|"+tstate.i);tHint();refreshTest();if(fine)$("#tanswer").focus()});
+$("#tback").addEventListener("click",()=>{rerender=null;tstate.gen++;clearBands();berg.classList.remove("reveal");$("#cap").hidden=true;show("start");if(fine)$("#testbtn").focus()});
+$("#tanswer").addEventListener("keydown",e=>{
+if(!tstate||!tstate.hist.length)return;
+if(e.key==="ArrowUp"){e.preventDefault();tstate.hi=Math.min(tstate.hi+1,tstate.hist.length-1);e.target.value=tstate.hist[tstate.hi]}
+else if(e.key==="ArrowDown"){e.preventDefault();tstate.hi=Math.max(tstate.hi-1,-1);e.target.value=tstate.hi<0?"":tstate.hist[tstate.hi]}
+});
+if(fine)$("#begin").focus();
+let rz=0;
+new ResizeObserver(()=>{if(!rerender)return;clearTimeout(rz);rz=setTimeout(()=>rerender&&rerender(),150)}).observe(berg);
+(function(){
+const cv=$("#snow"),cx=cv.getContext("2d");
+let W=0,H=0,parts=[];
+function size(){
+const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+W=Math.round(r.width*d);H=Math.round(r.height*d);
+cv.width=W;cv.height=H;
+parts=Array.from({length:70},()=>({x:Math.random(),y:.21+Math.random()*.79,r:.4+Math.random()*1.3,v:.004+Math.random()*.012,s:Math.random()*6.28,a:.15+Math.random()*.4}));
+draw(0);
+}
+function draw(t){
+cx.clearRect(0,0,W,H);
+const k=W/482;
+for(const p of parts){
+const y=p.y*H,fade=Math.min(1,(p.y-.2)*12)*(1-.55*(p.y-.2));
+cx.globalAlpha=p.a*fade;
+cx.fillStyle="#cfe6ff";
+cx.beginPath();
+cx.arc((p.x+Math.sin(t/4000+p.s)*.006)*W,y,p.r*k,0,6.283);
+cx.fill();
+}
+}
+let last=performance.now();
+function loop(t){
+const dt=Math.min(64,t-last);last=t;
+for(const p of parts){p.y+=p.v*dt/1000;if(p.y>1.01){p.y=.205;p.x=Math.random()}}
+draw(t);
+requestAnimationFrame(loop);
+}
+new ResizeObserver(size).observe(cv);
+if(!reduce)requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
