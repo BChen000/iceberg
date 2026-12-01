@@ -114,10 +114,9 @@ option{background:#0b1630;color:var(--ink)}
 #cap{position:absolute;top:8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);padding:.35em .9em;border-radius:0;background:rgba(1,8,26,.78);color:#fff;font-size:11px;font-size:clamp(10px,1.2cqh,14px);font-weight:800;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
 #tip{position:absolute;left:10px;right:10px;bottom:10px;padding:12px 14px;border-radius:0;background:rgba(2,8,22,.9);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.5);font-size:13px;line-height:1.4;color:var(--mute)}
 #tip b{display:block;color:#fff;font-size:14px;margin-bottom:3px}
-.modes{display:flex;gap:4px;margin:0 0 10px;padding:4px;border-radius:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);width:max-content;max-width:100%}
+.modes{display:flex;gap:4px;margin:0 0 22px;padding:4px;border-radius:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);width:max-content;max-width:100%}
 .mode{background:transparent;color:var(--mute);padding:8px 14px;font-size:14px;border-radius:0}
 .mode.on{background:rgba(73,162,239,.2);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(73,162,239,.55)}
-#modeinfo{margin:0 0 22px;font-size:13px;color:var(--mute);line-height:1.45}
 .wnote{color:var(--gold);font-size:13px;margin:-6px 0 10px}
 .evl{font-size:12.5px;color:#9fb6dc;margin-top:6px;line-height:1.45;overflow-wrap:anywhere}
 .evl a{color:var(--sky)}
@@ -143,16 +142,14 @@ option{background:#0b1630;color:var(--ink)}
 <div class="brand">ICEBERG</div>
 <section id="start">
 <h2>How deep does your knowledge go?</h2>
-<p class="sub">You get one random topic and 60 seconds. Write as many facts about it as you can. Common knowledge floats at the surface — obscure lore sinks toward the abyss.</p>
+<p class="sub">One random topic, 60 seconds. The more obscure your facts, the deeper they sink.</p>
 <ul class="how">
 <li><i style="background:#49a2ef">1</i><span><b>Level 1</b> · what everyone knows · +10</span></li>
 <li><i style="background:#01007f">5</i><span><b>Level 5</b> · trivia-night material · +50</span></li>
 <li><i style="background:#000">10</i><span><b>Level 10</b> · the deepest cuts · +100</span></li>
 </ul>
 <div class="modes" role="radiogroup" aria-label="Where levels come from"><button type="button" class="mode" data-mode="wiki" role="radio">Wikipedia levels</button><button type="button" class="mode" data-mode="edit" role="radio">Built-in levels</button></div>
-<p id="modeinfo"></p>
 <div class="row"><button id="begin">Begin dive</button><button id="testbtn" class="ghost" type="button">Test a topic<span class="beta">beta</span></button></div>
-<p class="fine" id="count"></p>
 </section>
 <section id="play" hidden>
 <div class="meta"><span id="round"></span><span id="depth">0 found · 0 m</span></div>
@@ -1645,7 +1642,6 @@ vl.className="vl";
 berg.append(vl);
 T.forEach(t=>{parseFacts(t);wikiSetup(t)});
 const factTotal=t=>t.facts.filter(f=>f.l>0).length;
-const MODEINFO={wiki:"Levels come from Wikipedia. Anything Wikipedia mentions alongside the topic counts, and the rarer the mention, the deeper it sinks: in 10% of the topic’s articles is Level 1, in a single article is Level 10. Needs internet.",edit:"Levels come from the built-in fact lists, ranked by hand. Works offline."};
 let MODE="wiki";
 try{MODE=localStorage.getItem("ib-mode")||"wiki"}catch(e){}
 const wikiOn=()=>MODE==="wiki";
@@ -1654,8 +1650,6 @@ function setMode(m){
 MODE=m;
 try{localStorage.setItem("ib-mode",m)}catch(e){}
 document.querySelectorAll(".mode").forEach(b=>{const on=b.dataset.mode===m;b.classList.toggle("on",on);b.setAttribute("aria-checked",String(on))});
-$("#modeinfo").textContent=MODEINFO[m];
-$("#count").textContent=m==="wiki"?`${T.length} topics · anything Wikipedia ties to the topic counts — the ${T.reduce((n,t)=>n+factTotal(t),0).toLocaleString()} built-in facts help read your wording.`:`${T.length} topic icebergs · ${T.reduce((n,t)=>n+factTotal(t),0).toLocaleString()} built-in facts — from Nikola Tesla to the French and Indian War to Knitting.`;
 }
 setMode(MODE);
 let state=null,raf=0,tipT=0,whole=false,rerender=null,tstate=null,tchecking=false,lastTopic=null;
